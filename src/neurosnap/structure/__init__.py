@@ -19,6 +19,7 @@ from .interactions import (
   find_hydrophobic_residues,
   find_salt_bridges,
 )
+from .pockets import Pocket, Tunnel, find_pockets, find_tunnels
 from .prepare import (
   add_terminal_capping_groups,
   add_hydrogens_with_pdb2pqr,
@@ -47,6 +48,10 @@ __all__ = [
   "analyze_interactions",
   "PLDDTReport",
   "summarize_plddt",
+  "Pocket",
+  "Tunnel",
+  "find_pockets",
+  "find_tunnels",
   "Structure",
   "StructureEnsemble",
   "StructureStack",

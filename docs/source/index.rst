@@ -12,5 +12,6 @@ Guides and reference
 
    getting_started
    structure_interactions
+   pockets
    pssm
    modules

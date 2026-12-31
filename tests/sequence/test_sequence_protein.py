@@ -2,7 +2,14 @@
 
 import pytest
 
-from neurosnap.constants.sequence import AA_RECORDS_AMBIGUOUS, AA_RECORDS_CANONICAL, AA_RECORDS_FORCEFIELD_VARIANTS
+from neurosnap.constants.sequence import (
+  AA_MASS_FREE,
+  AA_MASS_PROTEIN_AVG,
+  AA_MASS_PROTEIN_MONO,
+  AA_RECORDS_AMBIGUOUS,
+  AA_RECORDS_CANONICAL,
+  AA_RECORDS_FORCEFIELD_VARIANTS,
+)
 from neurosnap.sequence.protein import aliphatic_index, isoelectric_point, molecular_weight, net_charge, sanitize_aa_seq
 
 
@@ -49,10 +56,10 @@ def test_aa_records_and_sanitize_and_mw_and_charge_and_pi():
   from neurosnap.constants import AA_MASS_PROTEIN_AVG as aa_mass_average
 
   molecular_weight_gly = molecular_weight("G")
-  assert abs(molecular_weight_gly - aa_mass_average["G"]) < 1e-6
+  assert abs(molecular_weight_gly - (aa_mass_average["G"] + 18.015)) < 1e-6
 
   molecular_weight_ag = molecular_weight("AG")
-  assert abs(molecular_weight_ag - (aa_mass_average["A"] + aa_mass_average["G"] - 18.015)) < 1e-6
+  assert abs(molecular_weight_ag - (aa_mass_average["A"] + aa_mass_average["G"] + 18.015)) < 1e-6
 
   acidic_charge = net_charge("DE", pH=7.0)
   basic_charge = net_charge("KR", pH=7.0)
@@ -60,6 +67,26 @@ def test_aa_records_and_sanitize_and_mw_and_charge_and_pi():
 
   pi = isoelectric_point("ACDEFGHIKLMNPQRSTVWY")
   assert 0.0 <= pi <= 14.0
+
+
+LYSOZYME = "KVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGSTDYGILQINSRWWCNDGRTPGSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL"
+
+
+@pytest.mark.parametrize(
+  ("masses", "expected", "tolerance"),
+  [
+    (AA_MASS_PROTEIN_AVG, 14313.00, 0.05),
+    (AA_MASS_FREE, 14313.00, 0.05),
+    (AA_MASS_PROTEIN_MONO, 14303.877, 0.005),
+  ],
+)
+def test_molecular_weight_matches_reference_for_every_mass_table(masses, expected, tolerance):
+  """Hen egg lysozyme, reduced, against Biopython's ProtParam."""
+  assert molecular_weight(LYSOZYME, masses) == pytest.approx(expected, abs=tolerance)
+
+
+def test_molecular_weight_of_empty_sequence_is_zero():
+  assert molecular_weight("") == 0.0
 
 
 def test_aa_record_tables_separate_forcefield_variants_from_ambiguous_records():

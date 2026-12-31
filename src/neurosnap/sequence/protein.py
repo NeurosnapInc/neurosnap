@@ -3,7 +3,9 @@ from collections import Counter
 from typing import Dict
 
 from neurosnap.constants.sequence import (
+  AA_MASS_FREE,
   AA_MASS_PROTEIN_AVG,
+  AA_MASS_PROTEIN_MONO,
   AA_RECORDS_AMBIGUOUS,
   AA_RECORDS_CANONICAL,
   DEFAULT_PKA,
@@ -97,14 +99,16 @@ def molecular_weight(sequence: str, aa_mws: Dict[str, float] = AA_MASS_PROTEIN_A
   can provide a custom mass dictionary (e.g., monoisotopic or free amino
   acid masses).
 
-  The calculation accounts for the loss of one water molecule (H₂O,
-  18.015 Da) for each peptide bond formed. For a sequence of length n,
-  (n - 1) * 18.015 Da is subtracted from the total.
+  Residue masses already exclude the water (H₂O) lost to each peptide
+  bond, so one water is added for the terminal H and OH groups. Free amino
+  acid masses still include it, so with `AA_MASS_FREE` one water is
+  subtracted for each of the (n - 1) peptide bonds instead.
 
   Args:
       sequence: Amino acid sequence (one-letter codes).
       aa_mws: Dictionary mapping amino acid one-letter codes to molecular
-          weights. Defaults to `AA_MASS_PROTEIN_AVG`.
+          weights. Defaults to `AA_MASS_PROTEIN_AVG`. Any table other than
+          `AA_MASS_FREE` is read as residue masses.
 
   Returns:
       Estimated molecular weight of the protein or peptide in Daltons (Da).
@@ -132,10 +136,17 @@ def molecular_weight(sequence: str, aa_mws: Dict[str, float] = AA_MASS_PROTEIN_A
       raise ValueError(f"Invalid amino acid: {aa}")
     weight += aa_mws[aa]
 
-  # Adjust for water loss during peptide bond formation
-  # Each peptide bond loses one H2O (18.015 Da)
-  if len(sequence) > 1:
-    weight -= (len(sequence) - 1) * 18.015
+  if not sequence:
+    return weight
+
+  # Average mass of H2O, or its monoisotopic mass to match the monoisotopic table
+  water = 18.010565 if aa_mws == AA_MASS_PROTEIN_MONO else 18.015
+  if aa_mws == AA_MASS_FREE:
+    # Each peptide bond loses one H2O
+    weight -= (len(sequence) - 1) * water
+  else:
+    # Residue masses leave out the H and OH at the two ends of the chain
+    weight += water
 
   return weight
 
